@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>SISTEMA BLOQUES#4</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+body{font-family:Arial;background:#f4f4f4;margin:0;}
+h1,h2{text-align:center;}
+.container{width:95%;margin:auto;}
+input,select,textarea,button{padding:6px;margin:4px;width:100%;box-sizing:border-box;}
+button{background:#4CAF50;color:white;border:none;cursor:pointer;}
+button:hover{background:#45a049;}
+.small{padding:3px 6px;font-size:11px;}
+.tabs{display:flex;background:#333;margin-top:10px;}
+.tab{flex:1;padding:10px;text-align:center;color:white;cursor:pointer;}
+.tab.active{background:#4CAF50;}
+.tabContent{display:none;}
+.tabContent.active{display:block;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{border:1px solid #ccc;padding:6px;}
+.alert{color:red;font-weight:bold;}
+.warning{color:orange;font-weight:bold;}
+.dashboard{display:flex;justify-content:space-around;margin:10px 0;}
+.box{background:#4CAF50;color:white;padding:15px;border-radius:6px;width:30%;text-align:center;}
+.header{display:flex;align-items:center;justify-content:space-between;background:#333;color:white;padding:10px;border-bottom:3px solid #4CAF50;}
+.header img{height:40px;margin-right:10px;}
+.header h2{margin:0;}
+.header .autor{font-size:14px;}
+input[type="date"]{border:1px solid #ccc;border-radius:4px;padding:4px;font-size:13px;}
+#logoutBtn{position:fixed;bottom:10px;right:10px;padding:5px 10px;font-size:12px;background:#f44336;color:white;border:none;border-radius:4px;cursor:pointer;}
+#logoutBtn:hover{background:#d32f2f;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;">
+    <img src="logo.png" alt="Logo Empresa">
+    <h2>BLOQUES#4</h2>
+  </div>
+  <div class="autor">DARWIN GALLARDO</div>
+</div>
+
+
+<!-- LOGIN -->
+<div id="login" class="container" style="max-width:400px;margin:100px auto;padding:20px;background:white;border-radius:8px;box-shadow:0 0 10px #ccc;">
+  <h1 style="text-align:center;">SISTEMA BLOQUES#4</h1>
+  
+  <label>Usuario</label>
+  <input id="user" type="text" placeholder="Usuario" style="width:100%;padding:8px;margin-bottom:10px;">
+
+  <label>Contraseña</label>
+  <div style="position:relative; width:100%; margin-bottom:10px;">
+    <input id="pass" type="password" placeholder="Contraseña" style="width:100%;padding:8px;padding-right:35px;">
+    <span onclick="togglePass()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px;">👁️</span>
+  </div>
+
+  <button onclick="login()" style="width:100%;padding:10px;margin-top:10px;">Ingresar</button>
+  <p id="error" style="color:red;text-align:center;"></p>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none" class="container">
+<h1>Dashboard</h1>
+<div class="dashboard">
+<div class="box">Equipos<h2 id="totEquipos">0</h2></div>
+<div class="box">Mantenimientos<h2 id="totMant">0</h2></div>
+<div class="box">Repuestos<h2 id="totRep">0</h2></div>
+</div>
+
+<button onclick="exportBackup()">Exportar Backup</button>
+<input type="file" onchange="importBackup(event)">
+<br><br>
+
+<div class="tabs">
+<div class="tab active" onclick="tab('equipos',this)">Equipos</div>
+<div class="tab" onclick="tab('mant',this)">Mantenimientos</div>
+<div class="tab" onclick="tab('rep',this)">Repuestos</div>
+</div>
+
+<!-- EQUIPOS -->
+<div id="equipos" class="tabContent active">
+<h2>Registrar Equipo</h2>
+<input id="eqNombre" placeholder="Nombre">
+<input id="eqUbic" placeholder="Ubicación">
+<button id="btnAddEq" onclick="addEquipo()">Guardar</button>
+<table>
+<thead><tr><th>Nombre</th><th>Ubicación</th><th></th></tr></thead>
+<tbody id="tablaEquipos"></tbody>
+</table>
+</div>
+
+<!-- MANTENIMIENTOS -->
+<div id="mant" class="tabContent">
+<h2>Registrar Mantenimiento</h2>
+<select id="mEquipo"></select>
+<select id="mTipo"><option>Preventivo</option><option>Correctivo</option></select>
+<select id="mDept"><option>Mecánico</option><option>Eléctrico</option><option>Soldadura</option></select>
+<select id="mTec"></select>
+<input type="text" id="mAyud" placeholder="Ayudante de técnico">
+<input type="date" id="mFecha">
+<input type="number" id="mFrecuencia" placeholder="Frecuencia días">
+<textarea id="mDesc" placeholder="Descripción"></textarea>
+<button id="btnAddMant" onclick="addMant()">Guardar</button>
+<br>
+<input id="buscar" onkeyup="renderMant()" placeholder="Buscar técnico o equipo">
+<input type="date" id="buscarFecha" oninput="renderMant()" placeholder="Filtrar por fecha">
+<select id="filtro" onchange="renderMant()"><option>Todos</option><option>Vencidos</option><option>Por vencer</option><option>Vigentes</option></select>
+<button onclick="exportExcelMantSeleccionados()">Exportar Excel Selección</button>
+<table>
+<thead><tr>
+<th></th><th>Equipo</th><th>Técnico</th><th>Ayudante</th><th>Tipo Trabajo</th><th>Descripción</th><th>Fecha realización</th><th>Fecha vencimiento</th><th></th>
+</tr></thead>
+<tbody id="tablaMant"></tbody>
+</table>
+</div>
+
+<!-- REPUESTOS -->
+<div id="rep" class="tabContent">
+<h2>Inventario</h2>
+<input id="rNombre" placeholder="Nombre repuesto">
+<input id="rCant" type="number" placeholder="Cantidad">
+<input id="rCodigo" placeholder="Código / Orden de compra">
+<button id="btnAddRep" onclick="addRep()">Guardar</button>
+<button onclick="exportExcelRepSeleccionados()">Exportar Excel Selección</button>
+<table>
+<thead><tr><th></th><th>Repuesto</th><th>Cantidad</th><th>Código / Orden</th><th></th></tr></thead>
+<tbody id="tablaRep"></tbody>
+</table>
+</div>
+
+
+<button class="logoutTop"onclick="cerrarSesion()">SALIR</button>
+
+<script>
+// Usuarios y permisos
+let usuarios=JSON.parse(localStorage.getItem("usuarios"))||[
+{u:"DARWIN",p:"Darwin1"},{u:"MARIO",p:"Mario2"},{u:"DELIO",p:"Delio3"},
+{u:"GEOVANNY",p:"Geovanny4"},{u:"WILFREDO",p:"Wilfredo5"},{u:"JOEL",p:"Joel5"},
+{u:"ALDO",p:"Aldo6"}];
+let adminPermisos=["DARWIN","MARIO","DELIO"];
+let data=JSON.parse(localStorage.getItem("data"))||{equipos:[], mant:[], rep:[]};
+if(!data.equipos) data.equipos=[];
+if(!data.mant) data.mant=[];
+if(!data.rep) data.rep=[];
+let currentUser="";
+
+// Login
+function togglePass(){const p=document.getElementById("pass"); p.type=(p.type==='password')?'text':'password';}
+function login(){
+  let u=document.getElementById("user").value.toUpperCase().trim();
+  let p=document.getElementById("pass").value.trim();
+  let ok=usuarios.find(x=>x.u===u && x.p===p);
+  if(ok){currentUser=u; document.getElementById("login").style.display="none"; document.getElementById("app").style.display="block"; render();}
+  else{document.getElementById("error").innerText="Usuario o contraseña incorrectos";}
+}
+function cerrarSesion(){currentUser=""; document.getElementById("app").style.display="none"; document.getElementById("login").style.display="block"; document.getElementById("user").value=""; document.getElementById("pass").value="";}
+
+// Tabs y Guardar
+function tab(id,el){document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));document.querySelectorAll(".tabContent").forEach(c=>c.classList.remove("active"));el.classList.add("active");document.getElementById(id).classList.add("active");}
+function save(){localStorage.setItem("data",JSON.stringify(data)); localStorage.setItem("usuarios",JSON.stringify(usuarios));}
+function esAdmin(){return adminPermisos.includes(currentUser);}
+
+// Equipos
+function addEquipo(){if(!esAdmin()) return;
+  if(data.equipos.some(e=>e.n.toUpperCase()===eqNombre.value.toUpperCase())){alert("Equipo ya existe"); return;}
+  data.equipos.push({n:eqNombre.value,u:eqUbic.value}); save(); render();
+}
+function delEquipo(n){if(!esAdmin()) return; data.equipos=data.equipos.filter(e=>e.n!==n); save(); render();}
+
+// Mantenimientos
+function sumarDias(f,d){let x=new Date(f);x.setDate(x.getDate()+d);return x.toISOString().split("T")[0];}
+function addMant(){if(!esAdmin()) return;
+  let v=new Date(mFecha.value); v.setDate(v.getDate()+parseInt(mFrecuencia.value||0));
+  data.mant.push({eq:mEquipo.value,tec:mTec.value,ayud:mAyud.value,f:mFecha.value,v:v.toISOString().split("T")[0],desc:mDesc.value,tipo:mTipo.value,depto:mDept.value,frecuencia:parseInt(mFrecuencia.value||0)});
+  save(); render();
+}
+function delMant(i){if(!esAdmin()) return; data.mant.splice(i,1); save(); render();}
+function actualizarFechaMant(i,nueva){if(!esAdmin()) return; data.mant[i].f=nueva; data.mant[i].v=sumarDias(nueva,data.mant[i].frecuencia||0); save(); render();}
+
+// Repuestos
+function addRep(){if(!esAdmin()) return;
+  let nombre=rNombre.value.trim();
+  let cantidad=parseInt(rCant.value||0);
+  if(!nombre || cantidad<=0) return;
+  let existe=data.rep.find(r=>r.n.toUpperCase()===nombre.toUpperCase());
+  if(existe){existe.c+=cantidad;} else {data.rep.push({n:nombre,c:cantidad,codigo:rCodigo.value});}
+  save(); render();
+}
+function sumarRep(i){if(!esAdmin()) return; data.rep[i].c++; save(); render();}
+function menosRep(i){if(!esAdmin()) return; if(data.rep[i].c>0)data.rep[i].c--; save(); render();}
+function quitarRep(i){if(!esAdmin()) return; data.rep.splice(i,1); save(); render();}
+
+// Render
+function render(){
+totEquipos.innerText=data.equipos.length;
+totMant.innerText=data.mant.length;
+totRep.innerText=data.rep.length;
+
+btnAddEq.disabled=!esAdmin();
+btnAddMant.disabled=!esAdmin();
+btnAddRep.disabled=!esAdmin();
+
+// Equipos
+tablaEquipos.innerHTML=data.equipos.map(e=>`<tr><td>${e.n}</td><td>${e.u}</td><td>${esAdmin()?`<button class="small" onclick="delEquipo('${e.n}')">X</button>`:""}</td></tr>`).join("");
+mEquipo.innerHTML=data.equipos.map(e=>`<option>${e.n}</option>`).join("");
+mTec.innerHTML=usuarios.map(u=>`<option>${u.u}</option>`).join("");
+
+// Repuestos
+tablaRep.innerHTML=data.rep.map((r,i)=>`<tr>
+<td><input type="checkbox" class="selRep" data-index="${i}"></td>
+<td>${r.n}</td>
+<td class="${r.c<=5?'warning':''}">${r.c}</td>
+<td>${r.codigo||''}</td>
+<td>${esAdmin()?`<button class="small" onclick="menosRep(${i})">-1</button><button class="small" onclick="sumarRep(${i})">+1</button><button class="small" onclick="quitarRep(${i})">Quitar</button>`:""}</td>
+</tr>`).join("");
+
+// Mantenimientos
+renderMant();
+}
+
+// Render Mantenimientos
+function renderMant(){
+let b=buscar.value.toLowerCase();
+let fechaBusqueda=buscarFecha.value;
+let f=filtro.value;
+let hoy=new Date();
+tablaMant.innerHTML=data.mant
+.map((m,i)=>({...m,index:i}))
+.filter(m=>m.eq.toLowerCase().includes(b)||m.tec.toLowerCase().includes(b))
+.filter(m=>!fechaBusqueda||m.f===fechaBusqueda)
+.filter(m=>{
+let v=new Date(m.v); let diff=(v-hoy)/86400000;
+if(f==="Vencidos")return diff<0;
+if(f==="Por vencer")return diff<=3 && diff>=0;
+if(f==="Vigentes")return diff>3;
+return true;
+})
+.map(m=>`<tr>
+<td><input type="checkbox" class="selMant" data-index="${m.index}"></td>
+<td>${m.eq}</td><td>${m.tec}</td><td>${m.ayud||''}</td><td>${m.tipo}</td><td>${m.desc}</td>
+<td><input type="date" value="${m.f}" onchange="actualizarFechaMant(${m.index}, this.value)" ${esAdmin()?"":"disabled"}></td>
+<td class="${new Date(m.v)<hoy?'alert':''}">${m.v}</td>
+<td>${esAdmin()?`<button class="small" onclick="delMant(${m.index})">Eliminar</button>`:""}</td>
+</tr>`).join("");
+}
+
+// Backup
+function exportBackup(){let blob=new Blob([JSON.stringify(data)],{type:"application/json"});let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="backup_mantenimiento.json";a.click();}
+function importBackup(e){let file=e.target.files[0];let reader=new FileReader();reader.onload=function(){data=JSON.parse(reader.result);save();render()};reader.readAsText(file)}
+
+// Export Excel solo seleccionados
+function exportExcelMantSeleccionados(){
+let rows = Array.from(document.querySelectorAll(".selMant:checked")).map(cb=>data.mant[cb.dataset.index]);
+if(rows.length===0){alert("Seleccione al menos un mantenimiento"); return;}
+let ws_data=[["Equipo","Técnico","Ayudante","Tipo Trabajo","Descripción","Fecha realización","Fecha vencimiento"]];
+rows.forEach(m=> ws_data.push([m.eq,m.tec,m.ayud||'',m.tipo,m.desc,m.f,m.v]));
+let ws = XLSX.utils.aoa_to_sheet(ws_data);
+let wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Mantenimientos");
+XLSX.writeFile(wb,"Mantenimientos_Seleccion.xlsx");
+}
+
+function exportExcelRepSeleccionados(){
+let rows = Array.from(document.querySelectorAll(".selRep:checked")).map(cb=>data.rep[cb.dataset.index]);
+if(rows.length===0){alert("Seleccione al menos un repuesto"); return;}
+let ws_data=[["Repuesto","Cantidad","Código/Orden"]];
+rows.forEach(r=> ws_data.push([r.n,r.c,r.codigo]));
+let ws = XLSX.utils.aoa_to_sheet(ws_data);
+let wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Repuestos");
+XLSX.writeFile(wb,"Repuestos_Seleccion.xlsx");
+}
+
+// Render inicial
+render();
+</script>
+</body>
+</html>
